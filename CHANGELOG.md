@@ -1,6 +1,6 @@
 # Changelog
 
-## 2.1.0 (not released yet)
+## 2.1.0 (2026-12-26)
 
 - New name: sploitscout is now **pwnradar**, because the old name was too close to SploitScan. The downloaded lists now
   live in `~/.local/share/pwnradar`, so run `pwnradar --update` once if you used them.
