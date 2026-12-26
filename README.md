@@ -1,155 +1,186 @@
 # sploitscout
 
-**nmap > exploits > ranked.** Point it at an IP. It runs nmap, takes every service version it finds, and searches
-**searchsploit (Exploit-DB)**, **Metasploit** and **GitHub PoCs** for exploits. Each result gets a score from 0 to
-100, its exact name and where it was found, plus copy-paste commands to use it.
+**One command. Every open port, what runs on it, and the best way in.**
 
-It automates the boring part of recon, where you'd otherwise search every service by hand. **It never runs an exploit.**
-The output has a black-and-white hacker-terminal look (`[*] [+] [!]` tags, ASCII tables). Color is used only
-for what matters: ports, versions, severity badges, version matches, exploit type, sources and usage commands.
-On narrow terminals the tables switch to a compact layout.
+```bash
+sploitscout 10.10.10.3
+```
 
-![sploitscout demo](docs/demo.svg)
+![sploitscout scanning a practice machine](docs/demo.svg)
 
-> **[!]** Only scan systems you own or are explicitly authorized to test.
+sploitscout scans all 65,535 TCP ports, asks every service what it is, and searches Exploit-DB, Metasploit and GitHub
+for exploits that fit. You get one list, best first: the exact name of the exploit, why it fits, and the command to use
+it.
 
-## Why
+It is a single program that needs no root rights. It uses the exploit lists of Metasploit and Exploit-DB if they are
+installed, as on Kali, and downloads them with one command if not. If nmap is installed, it recognises even more
+services.
 
-You see `vsftpd 5.12.5` in nmap and search for it, but the exploit is filed as `vsftpd 5.12.x`, `< 5.13` or
-`5.12.0 - 5.12.9`, and you miss it. sploitscout searches by product name, then reads the version ranges in each
-exploit's title or description and checks whether **your** version falls inside them:
+> **[!]** Only scan machines you own or are allowed to test. sploitscout looks, it does not attack: it never runs an
+> exploit and never guesses a password.
 
-| Exploit says | Your version `5.12.5` | Weight |
+## Why it is different
+
+**It understands versions.** A plain text search for `5.12.5` misses the exploit filed under `< 5.13`. sploitscout reads
+the version numbers in the titles and descriptions of all exploits and checks if yours is among them:
+
+| The exploit says | Your version is `5.12.5` |
+|---|---|
+| `5.12.5` | the exact version |
+| `< 5.13`, `5.12.0 < 5.12.9`, `5.12.6 and earlier` | in the affected range |
+| `5.12.x`, `5.12` | the same release line |
+| `5.12.3` | slightly older, maybe fixed since |
+| `< 5.10`, `4.2.1` | not affected, so you never see it |
+
+**It asks instead of guessing.** Is Redis open to everyone? Which folders does NFS share? Does Windows still have
+MS17-010? sploitscout asks the service and tells you what it said: `confirmed by asking the service`.
+
+**It follows names.** A redirect to `git.demo.lab`, a name in a certificate, a leaked DNS list: such names often lead to
+more web sites on the same machine, and sploitscout looks at those too.
+
+**It is fast.** The time for all 65,535 ports, with versions. The exploits are already included on our side:
+
+| | sploitscout | `nmap -sV -p- -T4` |
 |---|---|---|
-| `5.12.5` | exact | 1.00 |
-| `< 5.13`, `5.12.0 < 5.12.9`, `5.12.6 and earlier` | in range | 0.95 |
-| `5.12.x`, `5.12` | same minor family | 0.85 |
-| `5.12.3` | close version | 0.60 |
-| `5.x` | same major | 0.50 |
-| *(no version listed)* | product only | 0.30 |
-| `< 5.10`, `4.2.1` | **not affected → hidden** | |
+| 6 ordinary services: SSH, DNS, FTP, web | **4 s** | 6 s |
+| 16 real programs, a few of them silent or unusual | **5 s** | 158 s |
+| the practice machine below, 30 services | **7 s** | 178 s |
+| the same machine through a VPN (40 ms) | **13 s** | 192 s |
 
-It also handles `7.4p1` (OpenSSH), `3.0.25rc3`, `1.0.1f` (OpenSSL), shorthand like `1.3.29-36`, and phrases such as
-`versions before 2.3.3` or `up to 2.4.50`.
+nmap loses its time on ports that stay silent or speak something it does not know. It could not name 5 of the 16
+real programs (Node.js, Chrome, OpenVPN, gdbserver). sploitscout recognised all of them.
 
-## Score
+## Install
 
-```
-score = version match × (impact + reliability)        0 – 100
-```
-
-- **Impact**, from the title and description: RCE 50 · file upload 45 · overflow 42 · auth bypass 38 · privesc 36 ·
-  traversal/LFI and SQLi 32 · info leak 18 · XSS 14 · DoS 8. Local-only exploits get a small penalty.
-- **Reliability:** Metasploit rank (excellent 50 … manual 16), Exploit-DB verified 40 / unverified 30, GitHub by stars.
-- **Extras:** an exploit for the wrong OS (Windows-only on a Linux box) is scored ×0.6. An entry with no version
-  borrows the match of another entry with the same CVE.
-
-`CRIT 80+ · HIGH 60+ · MED 40+ · LOW <40`. Treat the scores as "look here first", not as proof: nmap's
-version detection can be wrong.
-
-## Install (Arch Linux)
+Download the program. It runs on any Linux and needs nothing else (for ARM computers, write `aarch64` instead of
+`x86_64`):
 
 ```bash
-sudo pacman -S nmap python-rich metasploit github-cli
-yay -S exploitdb                      # searchsploit + the Exploit-DB archive
+curl -L https://github.com/harelhz/sploitscout/releases/latest/download/sploitscout-linux-x86_64.tar.gz | tar xz
+sudo mv sploitscout /usr/local/bin/
+```
+
+Or build it yourself with [Rust](https://rustup.rs) 1.88 or newer, a C compiler, make and Perl:
+
+```bash
+cargo install --git https://github.com/harelhz/sploitscout
+```
+
+Then download the exploit lists once. Skip this if Metasploit and Exploit-DB are installed, as on Kali:
+
+```bash
+sploitscout --update
+```
+
+### Or: clone it and use an alias
+
+```bash
 git clone https://github.com/harelhz/sploitscout ~/tools/sploitscout
-gh auth login                         # optional: faster GitHub PoC search
+echo "alias sploitscout='~/tools/sploitscout/sploitscout'" >> ~/.bashrc    # on Kali: ~/.zshrc
 ```
 
-Kali and Parrot already ship nmap, searchsploit and Metasploit, so there you only need `python3-rich`. Any source
-that isn't installed is skipped with a warning.
+Open a new terminal. The program builds itself the first time you run it, and again after a `git pull`, so this way
+needs Rust as well. Aliases from version 1 keep working.
 
-### Use an alias (recommended)
-
-An alias lets you run sploitscout from any folder. Because it points at your clone, a `git pull` updates it too.
-Add these two lines to `~/.bashrc` (or `~/.zshrc`), changing the path if you cloned it somewhere else:
+## Use
 
 ```bash
-alias sploitscout='~/tools/sploitscout/sploitscout'
-alias scout='~/tools/sploitscout/sploitscout --fast --report='
-```
-
-Load them in your current terminal:
-
-```bash
-source ~/.bashrc
-```
-
-Now a quick scan with an HTML report is just:
-
-```bash
-scout 10.10.10.5
-```
-
-- `sploitscout` is the full tool, so every option still works: `sploitscout -s "vsftpd 2.3.4"`.
-- `scout` is the everyday shortcut: fast mode plus an HTML report.
-- Write `--report=` with the `=`. It means "default report name", and it keeps the IP you type after it from being
-  read as the report's filename.
-- To update later: `git -C ~/tools/sploitscout pull`.
-
-`sploitscout --help` prints these aliases with the real path of your clone filled in.
-
-Prefer a normal command instead? `sudo install -m755 ~/tools/sploitscout/sploitscout /usr/local/bin/sploitscout`
-works too, but you have to run it again after every update.
-
-## Usage
-
-```bash
-scout 10.10.10.5                       # with the alias above: fast scan + HTML report
-sploitscout 10.10.10.5                 # sudo nmap -A -T4 -p- 10.10.10.5, then hunt exploits
-sploitscout 10.10.10.5 --fast          # open ports first, then -A only on them (much faster)
-sploitscout 10.10.10.5 -r              # also save an HTML report
-sploitscout 10.10.10.5 -b              # also open a Google search per service in Chromium
-sploitscout -x scan.xml                # use an nmap XML you already have (nmap -oX scan.xml …)
-sploitscout -s "ProFTPD 1.3.5"         # look up one product + version, no scan
-sploitscout -x examples/sample_scan.xml --no-web   # try it offline on the bundled sample
+sploitscout 10.10.10.3                  # one machine
+sploitscout 10.10.10.0/24               # a network
+sploitscout targets.txt                 # every machine in a list, one per line
+sploitscout 10.10.10.3 -o report.md     # save the results as well (.md, .json or .txt)
+sploitscout report.json --all           # look at saved results again, without scanning
+sploitscout "vsftpd 2.3.4"              # look up one product, without scanning
+sploitscout old-scan.xml                # rank the results of an earlier nmap scan
 ```
 
 | Option | What it does |
 |---|---|
-| `--fast` | find open ports first, then run `-A` only on them |
-| `--pn` | skip host discovery (`-Pn`), for hosts that block ping |
-| `--no-web` | offline: skip the GitHub PoC search |
-| `--no-msf` / `--no-edb` | skip Metasploit / searchsploit |
-| `-b, --browser` | open Google searches for every service in Chromium (or your browser) |
-| `--min-score N` | hide results below N (default 30) |
-| `--top N` | max results per service (default 8) |
-| `--all` | show everything |
-| `--howto N` | usage commands for the top N per service (default 3) |
-| `--lhost IP` | your IP for Metasploit `LHOST` (auto-detected from the route to the target) |
-| `-r [FILE]` | save a report: `.html` (default), `.md`, `.json` or `.svg` |
-| `-o DIR` | where scan files go (default `./sploitscout_<target>_<time>/`) |
+| `-p, --ports 80,443` | scan only these ports. The default is all of them, or about 1,300 common ones if there are more than 16 machines |
+| `-a, --all` | show every match, even the unlikely ones |
+| `-o, --output FILE` | save the results: `.json`, `.md` or `.txt` |
+| `--json` | print JSON, for scripts |
+| `--offline` | do not search GitHub: talk to nothing but the target |
+| `--gentle` | go slowly, for fragile machines and bad connections |
+| `--lhost IP` | your own IP, for reverse shells. Normally it is found for you |
+| `--update` | download fresh Exploit-DB and Metasploit lists |
 
-Every scan saves `nmap.txt`, `nmap.xml` and `results.json` in its results folder.
+Press `Ctrl-C` once to stop early and see what was found so far, and twice to quit at once. For scripts: the exit code
+is 0 if something was found, 1 if not, and 2 if the command was wrong or the results could not be saved.
 
-## What you get per service
+## Read the results
 
-- A ranked table: score · exact exploit name · **found in** (metasploit / searchsploit / github) · why the version
-  matches · type (RCE, LFI, …), with the EDB ID, module path, CVEs and GitHub stars.
-- **How to use** for the top hits, with your target already filled in:
-  - Metasploit: `msfconsole -q -x "use …; set RHOSTS …; set RPORT …; set LHOST …; check"`. It loads the module and
-    runs `check` only. You type `run` yourself.
-  - searchsploit: `searchsploit -x ID` (read), `searchsploit -m ID` (copy), and how to run it (`python3`, `gcc`, …).
-    For old EDB copies of Metasploit modules, it points you to the built-in module instead.
-  - GitHub: `git clone …`, plus a reminder to read the code first. **Fake PoCs that contain malware exist.**
-- Extra versions it finds itself: PHP and OpenSSL from the HTTP `Server` header, the CMS from `http-generator`, the
-  real Samba version from `smb-os-discovery`.
+Every way in has a score from 0 to 100. It means "look here first", not "this will work".
 
-## How the sources work
-
-| Source | How |
+| Score | Meaning |
 |---|---|
-| searchsploit | reads Exploit-DB's local `files_exploits.csv` directly (fast, offline) |
-| Metasploit | reads Metasploit's module metadata JSON directly. No msfconsole startup, so it's instant |
-| GitHub | official search API through your `gh` login (30 searches/min; without login 10/min, so it's slower). Searches the CVEs already matched plus "product version exploit" |
-| Google | sploitscout doesn't scrape Google (Google blocks bots and its official search API is closing). It prints Google search links per service, and `-b` opens them in Chromium for you |
+| 80 and up | start here: the service itself confirmed it, or a good exploit fits your version |
+| 60 to 79 | worth a try |
+| 35 to 59 | less likely, for example because the version is unknown |
+| below 35 | a long shot, hidden unless you use `--all` |
 
-## Tests
-
-```bash
-python3 tests/test_versions.py        # or: pytest
+```text
+  2    97   vsftpd 2.3.4 backdoor                                                      port 21
+            For a few days in 2011 the official download had a hidden backdoor. A user name
+            that ends in ":)" opens a root shell on port 6200.
+            exact version (2.3.4) · CVE-2011-2523 · metasploit (excellent) · exploit-db ×2
+            (verified)
 ```
 
-## License
+The last lines say **why** it is there, such as `exact version (2.3.4)`, `in affected range (before 2.3.3)` or
+`confirmed by asking the service`, and where to find the exploit. `excellent` is Metasploit's own grade for how reliable
+it is, and `verified` means that Exploit-DB has tested it. Exploits for another system, crashes that only stop the
+service, and famous names that almost never work in practice are pushed down.
 
-MIT. Use it responsibly and legally.
+There can be three more parts. **NAMES** are other names of the machine: add them to your `/etc/hosts` first, because
+some web sites need them. **NEXT** is what to try by hand. **LATER** lists exploits for when you already have a shell.
+
+## What it asks
+
+| | What sploitscout finds out |
+|---|---|
+| **Web** | products and versions, files left behind (`.git`, `.env`, backups, keys), admin pages and open consoles, WordPress plugins, themes and users, other sites on the same machine |
+| **Windows** | version, name and domain, shared folders, user names, Guest access, MS17-010, signing, LDAP, RDP, Kerberos |
+| **Files** | anonymous FTP, NFS, rsync, TFTP, Subversion |
+| **Databases** | Redis, MongoDB, PostgreSQL, Memcached, Elasticsearch and CouchDB without a password. MySQL and SQL Server: the exact version |
+| **Remote control** | VNC, X11, Telnet, Android and command shells without a password |
+| **Debug ports** | Java (JMX, RMI, JDWP), Node.js, Chrome, gdbserver, Python consoles, Ruby DRb, QEMU |
+| **Names** | DNS zone transfers, certificates, redirects, NetBIOS |
+| **More** | SNMP, SMTP user names, Docker, Kubernetes, etcd, Consul, RabbitMQ, MQTT, ZooKeeper, IRC, OpenVPN |
+
+For everything else it uses nmap's own collection of about 12,000 service signatures if nmap is installed, and a small
+collection of its own if not.
+
+## Good to know
+
+- **It is not quiet.** Whoever watches the network will notice a scan of all ports.
+- **It tries only doors that need no secret**, such as anonymous FTP, the SNMP password `public`, or Windows shares
+  without a name or as Guest.
+- **It sends nothing about your target to anyone.** Only product names and CVE numbers go to GitHub, and nothing at all
+  with `--offline`.
+- **Exploits from GitHub can be fake or contain malware.** Read them before you run them.
+- **nmap is still the better tool** for guessing the operating system, for stealth scans and for its hundreds of scripts.
+  Save its results with `-oX scan.xml`, and sploitscout ranks them.
+- **Windows is the least tested part.** The checks for SMB, RDP, Kerberos and RPC have met Linux programs that speak the
+  same language, but no real Windows machine yet. If something looks wrong, please open an issue.
+
+## Practice
+
+The repository contains a fake, very vulnerable machine for your own computer. It only answers questions, so it is safe:
+
+```bash
+git clone https://github.com/harelhz/sploitscout && cd sploitscout
+cargo run --release --example lab       # leave it running
+sploitscout 127.0.0.1                   # in a second terminal
+```
+
+[examples/README.md](examples/README.md) tells more about it.
+
+## Credits
+
+[Exploit-DB](https://www.exploit-db.com), [Metasploit](https://www.metasploit.com) and
+[PoC-in-GitHub](https://github.com/nomi-sec/PoC-in-GitHub) for the exploits, and [nmap](https://nmap.org) for
+its service signatures. sploitscout reads those from your own nmap and does not include them, because they have
+[their own licence](https://nmap.org/npsl/).
+
+[MIT](LICENSE)

@@ -1,0 +1,65 @@
+# Push a tag such as v2.0.0 to build static binaries and attach them to a GitHub release.
+# A pull request that changes this file or a library only tries out the build.
+name: release
+
+on:
+  push:
+    tags: ["v*"]
+  pull_request:
+    paths: [".github/workflows/release.yml", "Cargo.lock"]
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      matrix:
+        include:
+          - { arch: x86_64, runner: ubuntu-latest }
+          - { arch: aarch64, runner: ubuntu-24.04-arm }
+    runs-on: ${{ matrix.runner }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install Rust and musl
+        run: |
+          rustup toolchain install stable --profile minimal && rustup default stable
+          rustup target add ${{ matrix.arch }}-unknown-linux-musl
+          sudo apt-get update -q && sudo apt-get install -qy musl-tools
+      - name: Build
+        env:
+          # The build of OpenSSL asks for "aarch64-linux-musl-gcc". Ubuntu only has it as "musl-gcc".
+          CC_aarch64_unknown_linux_musl: musl-gcc
+          # Otherwise GCC leaves calls to its own library in OpenSSL, and musl does not have that.
+          CFLAGS_aarch64_unknown_linux_musl: -mno-outline-atomics
+        run: cargo build --release --locked --target ${{ matrix.arch }}-unknown-linux-musl
+      - name: Check and pack
+        run: |
+          cd target/${{ matrix.arch }}-unknown-linux-musl/release
+          ./sploitscout --version
+          ./sploitscout "vsftpd 2.3.4" --offline
+          # It has to run on any Linux, so it may not need any library.
+          ldd sploitscout 2>&1 | grep -E "statically linked|not a dynamic executable"
+          tar czf "$GITHUB_WORKSPACE/sploitscout-linux-${{ matrix.arch }}.tar.gz" sploitscout
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.arch }}
+          path: sploitscout-linux-*.tar.gz
+
+  publish:
+    if: github.ref_type == 'tag'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          merge-multiple: true
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum sploitscout-linux-*.tar.gz > sha256sums.txt
+          gh release create "$GITHUB_REF_NAME" --generate-notes sploitscout-linux-*.tar.gz sha256sums.txt
