@@ -1,7 +1,7 @@
 __pycache__/
 *.pyc
-sploitscout_*/
-sploitscout_report_*
+pwnradar_*/
+pwnradar_report_*
 *.xml.bak
 
 # tool caches and virtualenvs
@@ -13,3 +13,6 @@ venv/
 
 # Rust build output
 /target/
+# results of the old version, called sploitscout
+sploitscout_*/
+sploitscout_report_*

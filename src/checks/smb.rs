@@ -453,7 +453,7 @@ impl Transport {
             // This port first asks whom we are calling. Every machine answers to "*SMBSERVER".
             const CALL: u8 = 0x81;
             const ACCEPTED: u8 = 0x82;
-            let names = encode_name(*b"*SMBSERVER      ").put(&encode_name(*b"SCOUT           "));
+            let names = encode_name(*b"*SMBSERVER      ").put(&encode_name(*b"PWNRADAR        "));
             transport.send(CALL, &names).await?;
             transport.receive().await.filter(|(kind, _)| *kind == ACCEPTED)?;
         }

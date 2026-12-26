@@ -1,0 +1,39 @@
+Source: pwnradar
+Section: net
+Priority: optional
+Maintainer: Harel Hazani <271466970+harelhz@users.noreply.github.com>
+Rules-Requires-Root: no
+Build-Depends:
+ ca-certificates,
+ cargo (>= 1.88),
+ debhelper-compat (= 13),
+ libssl-dev,
+ pkgconf,
+ rustc (>= 1.88),
+Standards-Version: 4.7.2
+Homepage: https://github.com/harelhz/pwnradar
+Vcs-Browser: https://github.com/harelhz/pwnradar
+Vcs-Git: https://github.com/harelhz/pwnradar.git
+
+Package: pwnradar
+Architecture: any
+Depends:
+ ca-certificates,
+ ${misc:Depends},
+ ${shlibs:Depends},
+Recommends:
+ exploitdb,
+ nmap,
+Suggests:
+ metasploit-framework,
+Description: port scanner that ranks the exploits fitting each service
+ pwnradar scans all TCP ports of a machine, asks every service what it is, and
+ searches Exploit-DB, Metasploit and GitHub for exploits that fit its version.
+ The result is one list, best first, with the reason why each exploit fits and
+ the command to use it. Exploits that are already fixed in the version found
+ are left out.
+ .
+ It can also rank the results of a saved nmap scan, and look up a single
+ product or CVE number without scanning.
+ .
+ It only looks: it never runs an exploit and never guesses a password.

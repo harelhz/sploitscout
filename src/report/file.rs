@@ -41,7 +41,7 @@ pub struct Report {
 impl Report {
     pub fn new(started: u64, seconds: f64, hosts: Vec<Host>) -> Self {
         let version = env!("CARGO_PKG_VERSION").to_string();
-        Report { tool: "sploitscout".into(), version, started, seconds, hosts }
+        Report { tool: "pwnradar".into(), version, started, seconds, hosts }
     }
 
     /// Read results that were saved as JSON.
@@ -51,7 +51,7 @@ impl Report {
             clean(&mut json);
             serde_json::from_value(json)
         });
-        report.map_err(|e| format!("{file} is not a report that sploitscout saved ({e})"))
+        report.map_err(|e| format!("{file} is not a report that pwnradar saved ({e})"))
     }
 
     pub fn render(&self, format: Format, view: &View) -> String {
@@ -71,7 +71,7 @@ impl Report {
         }
         let _ = write!(
             out,
-            "\n---\nMade with sploitscout {} in {}.\n",
+            "\n---\nMade with pwnradar {} in {}.\n",
             self.version,
             terminal::duration(self.seconds)
         );
@@ -278,7 +278,7 @@ mod tests {
         let tools = Toolbox::default();
         let view = View { width: 80, all: false, tools: &tools };
         let r = report();
-        let file = std::env::temp_dir().join(format!("sploitscout-test-{}.json", std::process::id()));
+        let file = std::env::temp_dir().join(format!("pwnradar-test-{}.json", std::process::id()));
         std::fs::write(&file, r.render(Format::Json, &view)).unwrap();
         assert_eq!(Report::open(file.to_str().unwrap()).unwrap().hosts, r.hosts);
         // Somebody else's file must not control our terminal.

@@ -1,17 +1,17 @@
 //! The command line.
 
 use clap::Parser;
-use sploitscout::exploit::commands::Toolbox;
-use sploitscout::exploit::rank::WORTH_SHOWING;
-use sploitscout::model::{Host, Port, Proto, Software};
-use sploitscout::progress::{Pass, Progress};
-use sploitscout::recon::{Options, Recon};
-use sploitscout::report::file::{Format, Report};
-use sploitscout::report::style;
-use sploitscout::report::terminal::{self, View, plural};
-use sploitscout::scan::{ping, ports};
-use sploitscout::target::{self, Machine, What};
-use sploitscout::{nmapxml, update};
+use pwnradar::exploit::commands::Toolbox;
+use pwnradar::exploit::rank::WORTH_SHOWING;
+use pwnradar::model::{Host, Port, Proto, Software};
+use pwnradar::progress::{Pass, Progress};
+use pwnradar::recon::{Options, Recon};
+use pwnradar::report::file::{Format, Report};
+use pwnradar::report::style;
+use pwnradar::report::terminal::{self, View, plural};
+use pwnradar::scan::{ping, ports};
+use pwnradar::target::{self, Machine, What};
+use pwnradar::{nmapxml, update};
 use std::io::{ErrorKind, IsTerminal, Write};
 use std::net::IpAddr;
 use std::process::ExitCode;
@@ -20,13 +20,14 @@ use std::time::{Instant, SystemTime, UNIX_EPOCH};
 
 const EXAMPLES: &str = "\
 Examples:
-  sploitscout 10.10.10.3               scan one machine
-  sploitscout 10.10.10.0/24            scan a network, common ports if it's big
-  sploitscout targets.txt              scan every machine in a list
-  sploitscout 10.10.10.3 -o report.md  save the results as well
-  sploitscout report.json --all        look at saved results again, without scanning
-  sploitscout \"vsftpd 2.3.4\"           look up one product, without scanning
-  sploitscout old-scan.xml             rank the results of an earlier nmap scan
+  pwnradar 10.10.10.3               scan one machine
+  pwnradar 10.10.10.0/24            scan a network, common ports if it's big
+  pwnradar targets.txt              scan every machine in a list
+  pwnradar 10.10.10.3 -o report.md  save the results as well
+  pwnradar report.json --all        look at saved results again, without scanning
+  pwnradar \"vsftpd 2.3.4\"           look up one product, without scanning
+  pwnradar CVE-2021-41773           look up one CVE number
+  pwnradar old-scan.xml             rank the results of an earlier nmap scan
 
 Scan only machines you are allowed to test.";
 
@@ -39,14 +40,14 @@ const NMAP_OPTIONS: [&str; 22] = [
 
 #[derive(Parser, Debug)]
 #[command(
-    name = "sploitscout",
+    name = "pwnradar",
     version,
     about = "One command: every open port, what runs on it, and the best way in.",
     after_help = EXAMPLES,
     arg_required_else_help = true
 )]
 struct Cli {
-    /// An IP, name, network, URL, "product version" or file (see below)
+    /// An IP, name, network, URL, "product version", CVE or file (see below)
     #[arg(value_name = "TARGET", required_unless_present_any = ["update", "xml", "search"])]
     targets: Vec<String>,
 
@@ -110,7 +111,7 @@ fn own_address(text: &str) -> Result<String, String> {
 const USAGE: u8 = 2;
 
 fn fail(message: &str) -> ExitCode {
-    eprintln!("sploitscout: {message}");
+    eprintln!("pwnradar: {message}");
     ExitCode::from(USAGE)
 }
 
@@ -148,9 +149,7 @@ fn show(text: &str) -> std::io::Result<()> {
 async fn run(cli: Cli) -> Result<ExitCode, String> {
     let output = match (&cli.output, cli.report.as_deref()) {
         (Some(file), _) => Some(file.clone()),
-        (None, Some("")) => {
-            Some(format!("sploitscout_report_{}.txt", target::file_name(cli.targets.first())))
-        }
+        (None, Some("")) => Some(format!("pwnradar_report_{}.txt", target::file_name(cli.targets.first()))),
         (None, Some(file)) => Some(file.to_string()),
         (None, None) => None,
     };
@@ -166,7 +165,7 @@ async fn run(cli: Cli) -> Result<ExitCode, String> {
         let known = target::understand(text).map_err(|e| match wanted.last() {
             // Without the quotes, "vsftpd 2.3.4" arrives as two words.
             Some(What::Product(_)) => {
-                format!("{e}. To look up a product, use quotes: sploitscout \"{}\"", cli.targets.join(" "))
+                format!("{e}. To look up a product, use quotes: pwnradar \"{}\"", cli.targets.join(" "))
             }
             _ if text.parse::<u16>().is_ok() => format!("{e}. Put commas between ports: -p 80,443"),
             _ => e,
@@ -429,7 +428,7 @@ mod tests {
 
     #[test]
     fn checking_a_file_leaves_it_as_it_was() {
-        let dir = std::env::temp_dir().join(format!("sploitscout-test-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("pwnradar-test-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let file = dir.join("report.md");
         let path = file.to_str().unwrap();

@@ -3,11 +3,11 @@
 //! `EXAM=1 cargo test --test ranking -- --nocapture` lists every case that is not perfect.
 //! `EXAM=icecast …` shows the whole result list of the cases with that name.
 
+use pwnradar::exploit::commands::Toolbox;
+use pwnradar::exploit::rank::{Online, WORTH_SHOWING, rank_host};
+use pwnradar::exploit::sources::Databases;
+use pwnradar::model::{Host, Lead, LeadKind, Port, Proto, Software};
 use serde::Deserialize;
-use sploitscout::exploit::commands::Toolbox;
-use sploitscout::exploit::rank::{Online, WORTH_SHOWING, rank_host};
-use sploitscout::exploit::sources::Databases;
-use sploitscout::model::{Host, Lead, LeadKind, Port, Proto, Software};
 
 #[derive(Deserialize)]
 struct Exam {

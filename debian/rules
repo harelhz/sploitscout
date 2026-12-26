@@ -1,0 +1,28 @@
+#!/usr/bin/make -f
+
+export DEB_BUILD_MAINT_OPTIONS = hardening=+all
+export CARGO_HOME = $(CURDIR)/debian/cargo-home
+# Use the OpenSSL of the system instead of the one in the crate.
+export OPENSSL_NO_VENDOR = 1
+# dh_strip does it, and keeps the symbols in their own package.
+export CARGO_PROFILE_RELEASE_STRIP = false
+export CARGO_PROFILE_RELEASE_DEBUG = line-tables-only
+export RUSTFLAGS = -Clink-arg=-Wl,-z,relro,-z,now --remap-path-prefix=$(CURDIR)=/usr/src/pwnradar
+
+%:
+	dh $@
+
+override_dh_auto_configure:
+
+# Cargo downloads the crates that Cargo.lock names, and checks their checksums.
+override_dh_auto_build:
+	cargo build --release --locked
+
+# Some tests open hundreds of connections, and the usual limit on open files is 1024.
+override_dh_auto_test:
+ifeq (,$(filter nocheck,$(DEB_BUILD_OPTIONS)))
+	ulimit -n $$(ulimit -Hn); cargo test --locked -- --test-threads=4
+endif
+
+override_dh_auto_clean:
+	rm -rf target debian/cargo-home

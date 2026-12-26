@@ -1,4 +1,4 @@
-//! A fake vulnerable machine on localhost, so anybody can try sploitscout without a target.
+//! A fake vulnerable machine on localhost, so anybody can try pwnradar without a target.
 //!
 //! `cargo run --example lab` imitates more than thirty old services, closely enough that a scanner names the
 //! same products and versions as on the real thing. It is all theatre: every answer is canned, nothing it
@@ -30,7 +30,7 @@ use tokio::task::JoinSet;
 use tokio::time::{sleep, timeout};
 use tokio_openssl::SslStream;
 
-/// A fake vulnerable machine to try sploitscout on
+/// A fake vulnerable machine to try pwnradar on
 #[derive(clap::Parser)]
 struct Args {
     /// Address to listen on
@@ -58,7 +58,7 @@ async fn main() -> ExitCode {
     for (_, port, proto, name) in &lab.services {
         println!("  {:<11} {name}", format!("{port}/{proto}"));
     }
-    println!("\nTry it in another terminal:  sploitscout {}", args.bind);
+    println!("\nTry it in another terminal:  pwnradar {}", args.bind);
     println!("Press Ctrl-C to stop.");
     tokio::signal::ctrl_c().await.ok();
     ExitCode::SUCCESS

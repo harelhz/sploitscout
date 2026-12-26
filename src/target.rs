@@ -267,7 +267,7 @@ mod tests {
 
     #[test]
     fn the_wrong_file_of_nmap_is_explained() {
-        let file = std::env::temp_dir().join(format!("sploitscout-test-{}.nmap", std::process::id()));
+        let file = std::env::temp_dir().join(format!("pwnradar-test-{}.nmap", std::process::id()));
         std::fs::write(&file, "# Nmap 7.98 scan initiated as: nmap -oN\n").unwrap();
         let answer = understand(file.to_str().unwrap());
         std::fs::remove_file(&file).unwrap();

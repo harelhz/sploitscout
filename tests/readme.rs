@@ -1,9 +1,10 @@
 //! What the README promises has to be true.
 
-use sploitscout::exploit::version::{Tier, Version, parse_specs, rate};
+use pwnradar::exploit::version::{Tier, Version, parse_specs, rate};
 use std::process::Command;
 
 const README: &str = include_str!("../README.md");
+const MANUAL: &str = include_str!("../docs/pwnradar.1");
 
 /// The rows of the table that starts with this heading, without the line of dashes.
 fn table(heading: &str) -> Vec<Vec<&'static str>> {
@@ -12,6 +13,12 @@ fn table(heading: &str) -> Vec<Vec<&'static str>> {
     let rows: Vec<Vec<_>> = rows.take_while(|line| line.starts_with('|')).map(cells).collect();
     assert!(!rows.is_empty(), "no table {heading}");
     rows
+}
+
+#[test]
+fn the_man_page_names_this_version() {
+    assert!(MANUAL.starts_with(".TH PWNRADAR 1 "));
+    assert!(MANUAL.contains(concat!("\"pwnradar ", env!("CARGO_PKG_VERSION"), "\"")));
 }
 
 /// Everything between backquotes.
@@ -40,7 +47,7 @@ fn the_version_table_is_true() {
 
 #[test]
 fn the_options_are_all_there() {
-    let help = Command::new(env!("CARGO_BIN_EXE_sploitscout")).arg("--help").output().unwrap();
+    let help = Command::new(env!("CARGO_BIN_EXE_pwnradar")).arg("--help").output().unwrap();
     let help = String::from_utf8(help.stdout).unwrap();
     let words = |text: &str| -> Vec<String> {
         let words = text.split(|c: char| !c.is_ascii_alphanumeric() && c != '-');
@@ -53,5 +60,6 @@ fn the_options_are_all_there() {
     let itself = ["--help", "--version"];
     for option in help.lines().filter(|l| l.trim_start().starts_with('-')).flat_map(words) {
         assert!(documented.contains(&option) || itself.contains(&&*option), "{option} is not in the README");
+        assert!(MANUAL.contains(&option.replace('-', "\\-")), "{option} is not in the man page");
     }
 }

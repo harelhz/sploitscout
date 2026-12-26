@@ -1,4 +1,4 @@
-//! sploitscout: one command that finds every open port, what runs on it, and the best way in.
+//! pwnradar: one command that finds every open port, what runs on it, and the best way in.
 //!
 //! It only looks. Nothing in this crate runs an exploit, guesses a password or writes to a target.
 

@@ -4,6 +4,7 @@ use super::style::{self, BAD, BOLD, COMMAND, DIM, HOT, PORT, VERSION, fit, len, 
 use crate::advice::next_steps;
 use crate::exploit::commands::Toolbox;
 use crate::exploit::rank::WORTH_SHOWING;
+use crate::exploit::search::cve_number;
 use crate::model::{Host, Lead, LeadKind, Port, Proto, shell_quote};
 
 /// How much to show, and how wide.
@@ -14,29 +15,29 @@ pub struct View<'a> {
     pub tools: &'a Toolbox,
 }
 
-const SPLOIT: [&str; 6] = [
-    "███████╗██████╗ ██╗      ██████╗ ██╗████████╗",
-    "██╔════╝██╔══██╗██║     ██╔═══██╗██║╚══██╔══╝",
-    "███████╗██████╔╝██║     ██║   ██║██║   ██║   ",
-    "╚════██║██╔═══╝ ██║     ██║   ██║██║   ██║   ",
-    "███████║██║     ███████╗╚██████╔╝██║   ██║   ",
-    "╚══════╝╚═╝     ╚══════╝ ╚═════╝ ╚═╝   ╚═╝   ",
+const PWN: [&str; 6] = [
+    "██████╗ ██╗    ██╗███╗   ██╗",
+    "██╔══██╗██║    ██║████╗  ██║",
+    "██████╔╝██║ █╗ ██║██╔██╗ ██║",
+    "██╔═══╝ ██║███╗██║██║╚██╗██║",
+    "██║     ╚███╔███╔╝██║ ╚████║",
+    "╚═╝      ╚══╝╚══╝ ╚═╝  ╚═══╝",
 ];
-const SCOUT: [&str; 6] = [
-    "███████╗ ██████╗ ██████╗ ██╗   ██╗████████╗",
-    "██╔════╝██╔════╝██╔═══██╗██║   ██║╚══██╔══╝",
-    "███████╗██║     ██║   ██║██║   ██║   ██║   ",
-    "╚════██║██║     ██║   ██║██║   ██║   ██║   ",
-    "███████║╚██████╗╚██████╔╝╚██████╔╝   ██║   ",
-    "╚══════╝ ╚═════╝ ╚═════╝  ╚═════╝    ╚═╝   ",
+const RADAR: [&str; 6] = [
+    "██████╗  █████╗ ██████╗  █████╗ ██████╗ ",
+    "██╔══██╗██╔══██╗██╔══██╗██╔══██╗██╔══██╗",
+    "██████╔╝███████║██║  ██║███████║██████╔╝",
+    "██╔══██╗██╔══██║██║  ██║██╔══██║██╔══██╗",
+    "██║  ██║██║  ██║██████╔╝██║  ██║██║  ██║",
+    "╚═╝  ╚═╝╚═╝  ╚═╝╚═════╝ ╚═╝  ╚═╝╚═╝  ╚═╝",
 ];
 
 /// Black and white: solid blocks bright, shadow edges grey.
 pub fn banner(width: usize) -> String {
-    let rows: Vec<String> = if width >= 94 {
-        SPLOIT.iter().zip(SCOUT).map(|(a, b)| format!("{a}  {b}")).collect()
+    let rows: Vec<String> = if width >= 74 {
+        PWN.iter().zip(RADAR).map(|(a, b)| format!("{a} {b}")).collect()
     } else {
-        SPLOIT.iter().map(|r| r.to_string()).chain(SCOUT.iter().map(|r| format!(" {r}"))).collect()
+        PWN.iter().map(|r| r.to_string()).chain(RADAR.iter().map(|r| r.to_string())).collect()
     };
     let mut out = String::from("\n");
     for row in rows {
@@ -359,6 +360,8 @@ fn empty_handed(host: &Host, view: &View) -> String {
             .into()
     } else if !more.is_empty() {
         format!("No good exploit known.{more}")
+    } else if host.names.first().is_some_and(|name| cve_number(name).is_some()) {
+        "No exploit for this CVE in Exploit-DB or Metasploit. There may still be one elsewhere.".into()
     } else if has_version {
         "No exploit known. Check the spelling, or leave out the version.".into()
     } else {
@@ -593,7 +596,7 @@ pub fn footer(searched: usize, seconds: f64, saved: Option<&str>) -> String {
         line.push_str(&format!(", saved to {file}"));
     }
     let warn = if searched == 0 {
-        format!("\n  {}\n", paint(BAD, "No exploit database found. Run: sploitscout --update"))
+        format!("\n  {}\n", paint(BAD, "No exploit database found. Run: pwnradar --update"))
     } else {
         String::new()
     };

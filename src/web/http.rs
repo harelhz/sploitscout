@@ -7,7 +7,7 @@ use std::time::Duration;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::time::timeout;
 
-pub const USER_AGENT: &str = concat!("Mozilla/5.0 (compatible; sploitscout/", env!("CARGO_PKG_VERSION"), ")");
+pub const USER_AGENT: &str = concat!("Mozilla/5.0 (compatible; pwnradar/", env!("CARGO_PKG_VERSION"), ")");
 /// Enough for any page worth fingerprinting.
 pub const MAX_BODY: usize = 1024 * 1024;
 /// Longer than the headers of any honest server, and more than it has.

@@ -1,6 +1,6 @@
 # A practice target
 
-`lab.rs` is a fake vulnerable machine for trying sploitscout without a real target. It imitates more than thirty old
+`lab.rs` is a fake vulnerable machine for trying pwnradar without a real target. It imitates more than thirty old
 services, from vsftpd 2.3.4 to Grafana 8.3.0, closely enough that nmap names the same products and versions.
 
 It is only an imitation. The answers are canned, nothing it receives is executed or saved, and no exploit works on it.
@@ -9,7 +9,7 @@ It is only an imitation. The answers are canned, nothing it receives is executed
 
 ```bash
 cargo run --example lab         # prints what runs where, Ctrl-C stops it
-sploitscout 127.0.0.1           # in another terminal
+pwnradar 127.0.0.1           # in another terminal
 ```
 
 Low port numbers need root rights, so every service sits 20000 higher: FTP is on 20021 instead of 21. Use `--offset`
@@ -26,7 +26,7 @@ cargo build --example lab
 unshare -Urn                    # a shell in an empty network
 ip link set lo up
 target/debug/examples/lab --offset 0 &
-sploitscout 127.0.0.1           # there is no internet in here
+pwnradar 127.0.0.1           # there is no internet in here
 kill %1; exit
 ```
 

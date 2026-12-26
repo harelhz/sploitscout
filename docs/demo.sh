@@ -1,9 +1,9 @@
 #!/bin/bash
-# Records docs/demo.svg: sploitscout scanning the practice machine of examples/lab.rs.
+# Records docs/demo.svg: pwnradar scanning the practice machine of examples/lab.rs.
 #
 #   docs/demo.sh                              build both programs, scan, draw the picture
 #   docs/demo.sh --rows 80                    options go to docs/make-demo.py (see its --help)
-#   SPLOITSCOUT=file LAB=file docs/demo.sh    use programs that are already built
+#   PWNRADAR=file LAB=file docs/demo.sh       use programs that are already built
 #
 # The two computers in the picture are private networks on this one, joined by a virtual cable. That needs
 # no root rights, and nothing gets in or out. Needs Linux with Python 3, iproute2 and nftables.
@@ -14,10 +14,10 @@ ftp_data="50000-50099"     # where its FTP server sends files
 here=$(dirname "$(readlink -f "$0")")
 
 if [ "${1:-}" != inside ]; then
-    if [ -z "${SPLOITSCOUT:-}" ] || [ -z "${LAB:-}" ]; then
-        cargo build --release --manifest-path "$here/../Cargo.toml" --bin sploitscout --example lab
+    if [ -z "${PWNRADAR:-}" ] || [ -z "${LAB:-}" ]; then
+        cargo build --release --manifest-path "$here/../Cargo.toml" --bin pwnradar --example lab
     fi
-    export SPLOITSCOUT=${SPLOITSCOUT:-$here/../target/release/sploitscout}
+    export PWNRADAR=${PWNRADAR:-$here/../target/release/pwnradar}
     export LAB=${LAB:-$here/../target/release/examples/lab}
     # Start again as "root" of a private network. When it ends, every program in it ends too.
     exec unshare --map-root-user --net --pid --fork --kill-child --mount-proc bash "$0" inside "$@"
@@ -51,4 +51,4 @@ EOF
 echo >&"${MACHINE[1]}"
 read -r <&"${MACHINE[0]}" # the lab speaks once all its services are running
 
-python3 "$here/make-demo.py" --out "$here/demo.svg" --rows 56 "$@" -- "$SPLOITSCOUT" 10.10.10.3
+python3 "$here/make-demo.py" --out "$here/demo.svg" --rows 56 "$@" -- "$PWNRADAR" 10.10.10.3

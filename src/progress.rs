@@ -111,7 +111,7 @@ impl Progress {
         }
     }
 
-    /// Print finished text above the live line. The reader may have left, as in `sploitscout ... | head`.
+    /// Print finished text above the live line. The reader may have left, as in `pwnradar ... | head`.
     pub fn print(&self, text: &str) {
         self.clear();
         let mut out = std::io::stdout().lock();

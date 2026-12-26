@@ -3,6 +3,7 @@
 use crate::detect::os;
 use crate::model::{Host, Port, Proto, Software, clean_hostname};
 use crate::net::printable;
+use crate::web::tech;
 use roxmltree::{Document, Node, ParsingOptions};
 use std::collections::BTreeMap;
 use std::net::IpAddr;
@@ -52,7 +53,14 @@ fn read_host(node: Node, asked: bool, hosts: &mut BTreeMap<IpAddr, Host>) -> Opt
     let ip: IpAddr = ip.parse().ok()?;
     let is_open = |n: &Node| child(*n, "state").is_some_and(|s| s.attribute("state") == Some("open"));
     let open: Vec<Node> = child(node, "ports")?.children().filter(is_open).collect();
-    let ports: Vec<Port> = open.iter().filter_map(|port| read_port(*port, asked)).collect();
+    let mut ports: Vec<Port> = open.iter().filter_map(|port| read_port(*port, asked)).collect();
+    if let Some(version) = samba_version(node) {
+        for port in ports.iter_mut().filter(|p| p.service == "smb") {
+            // "Samba smbd 3.X - 4.X" is all that nmap knows without its script.
+            port.software.retain(|sw| !sw.product.contains("Samba"));
+            port.add_software(Software::new("Samba", &version, "nmap"));
+        }
+    }
     if ports.is_empty() {
         return None;
     }
@@ -76,6 +84,15 @@ fn read_host(node: Node, asked: bool, hosts: &mut BTreeMap<IpAddr, Host>) -> Opt
         host.remarks.push(remark.into());
     }
     Some(())
+}
+
+/// What the script smb-os-discovery found out: "OS: Unix (Samba 3.0.20-Debian)".
+fn samba_version(host: Node) -> Option<String> {
+    let mut scripts = host.descendants().filter(|n| n.has_tag_name("script"));
+    let script = scripts.find(|n| n.attribute("id") == Some("smb-os-discovery"))?;
+    let (_, rest) = script.attribute("output")?.split_once("(Samba ")?;
+    let version = printable(rest.split_once(')')?.0.as_bytes(), 60);
+    version.starts_with(|c: char| c.is_ascii_digit()).then_some(version)
 }
 
 /// A TCP or UDP port. Other scans have "ports" too, but there it is the number of a protocol.
@@ -121,6 +138,14 @@ fn read_port(node: Node, asked: bool) -> Option<Port> {
             }
             "ftp-anon" if output.contains("login allowed") => port.hot("login", "anonymous login works"),
             "http-robots.txt" => port.note("robots.txt", output),
+            "http-server-header" => {
+                // One header per line: "Apache/2.4.49 (Unix) PHP/5.2.4"
+                let mut found = Vec::new();
+                for header in script.attribute("output").unwrap_or_default().lines().take(10) {
+                    tech::read_server(&clean(Some(header)), &mut found);
+                }
+                found.into_iter().for_each(|sw| port.add_software(sw));
+            }
             _ => {}
         }
     }
@@ -139,6 +164,12 @@ mod tests {
             hosts[0].ports.iter().flat_map(|p| &p.software).map(|s| s.label()).collect();
         assert!(labels.contains(&"vsftpd 2.3.4".to_string()), "{labels:?}");
         assert!(hosts[0].ports.iter().any(|p| p.service == "smb"), "{:?}", hosts[0].ports);
+        // Only the scripts know these.
+        for exact in ["Samba 3.0.20-Debian", "PHP 5.2.4"] {
+            assert!(labels.contains(&exact.to_string()), "{labels:?}");
+        }
+        assert!(!labels.iter().any(|l| l.contains("3.X")), "{labels:?}");
+        assert_eq!(labels.iter().filter(|l| l.starts_with("Apache httpd")).count(), 1, "{labels:?}");
     }
 
     #[test]

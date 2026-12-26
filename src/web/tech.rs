@@ -594,7 +594,7 @@ fn tidy(product: &str, version: &str) -> String {
 }
 
 /// "Apache/2.2.8 (Ubuntu) DAV/2 PHP/5.2.4" names Apache httpd and PHP.
-fn read_server(value: &str, found: &mut Vec<Software>) {
+pub(crate) fn read_server(value: &str, found: &mut Vec<Software>) {
     static FIRST: LazyLock<Regex> =
         LazyLock::new(|| Regex::new(r"^([A-Za-z][\w .+-]{0,40}?)[/ (]+v?(\d[\w.+-]*)").unwrap());
     static NEXT: LazyLock<Regex> =

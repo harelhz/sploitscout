@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Records a command in a terminal and draws it as an animated SVG, such as the one at the top of the README.
 
-    docs/make-demo.py --out demo.svg --save demo.json -- sploitscout 10.10.10.3
+    docs/make-demo.py --out demo.svg --save demo.json -- pwnradar 10.10.10.3
     docs/make-demo.py --out demo.svg --load demo.json --rows 60     another look, without another scan
 
 The command is typed, its live progress line moves for a few seconds, then the result appears and stays. The
@@ -247,7 +247,7 @@ def main():
     parser.add_argument("--out", metavar="FILE", type=Path, required=True, help="the SVG to write")
     parser.add_argument("--columns", metavar="N", type=int, default=100, help="width of the terminal (default: 100)")
     parser.add_argument("--rows", metavar="N", type=int, help="cut the finished screen after at most N lines")
-    parser.add_argument("--title", metavar="TEXT", default="sploitscout", help="what the window says at the top")
+    parser.add_argument("--title", metavar="TEXT", default="pwnradar", help="what the window says at the top")
     parser.add_argument("--save", metavar="FILE", type=Path, help="also keep the recording")
     parser.add_argument("--load", metavar="FILE", type=Path, help="draw a kept recording instead of running a command")
     parser.add_argument("command", nargs="*", help=argparse.SUPPRESS)

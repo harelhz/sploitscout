@@ -1,4 +1,4 @@
-# sploitscout's own service rules, used when nmap is not installed and to fill its gaps.
+# pwnradar's own service rules, used when nmap is not installed and to fill its gaps.
 # One rule per line: match <service> m|pattern|flags p/product/ v/version/ i/info/ h/host/ o/os/ d/device/
 Probe TCP NULL q||
 match ssh m|^SSH-[\d.]+-OpenSSH[_-]([\w.]+)[ -]?([^\r\n]*)\r?\n| p/OpenSSH/ v/$1 $2/

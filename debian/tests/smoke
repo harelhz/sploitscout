@@ -1,0 +1,5 @@
+#!/bin/sh
+set -e
+pwnradar --version
+pwnradar "vsftpd 2.3.4" --offline
+pwnradar CVE-2021-41773 --offline

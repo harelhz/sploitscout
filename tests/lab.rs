@@ -4,8 +4,8 @@
 mod lab;
 
 use memchr::memmem;
-use sploitscout::net::{self, Target};
-use sploitscout::web::http;
+use pwnradar::net::{self, Target};
+use pwnradar::web::http;
 use std::net::{IpAddr, Ipv4Addr};
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::time::Duration;

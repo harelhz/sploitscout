@@ -1,0 +1,3 @@
+version=4
+opts=filenamemangle=s/.+\/v?(\d\S+)\.tar\.gz/pwnradar-$1.tar.gz/ \
+  https://github.com/harelhz/pwnradar/tags .*/v?(\d\S+)\.tar\.gz

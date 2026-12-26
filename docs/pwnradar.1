@@ -1,0 +1,116 @@
+.TH PWNRADAR 1 "2026-12-26" "pwnradar 2.1.0" "User Commands"
+.SH NAME
+pwnradar \- find every open port, what runs on it, and the best way in
+.SH SYNOPSIS
+.B pwnradar
+.RI [ OPTIONS ]
+.IR TARGET ...
+.br
+.B pwnradar \-\-update
+.SH DESCRIPTION
+.B pwnradar
+scans a machine, asks every service what it is, and searches Exploit-DB, Metasploit and GitHub for exploits that fit
+its version.
+The result is one list, best first, with the reason why each exploit fits and the command to use it.
+.PP
+It only looks.
+It never runs an exploit and never guesses a password.
+It needs no root rights.
+Scan only machines you are allowed to test.
+.PP
+.I TARGET
+can be an IP address, a name, a network such as 10.10.10.0/24, a URL, a file with one target per line, a product with
+its version in quotes, a CVE number, an XML file saved by
+.BR nmap (1),
+or a JSON report saved by
+.B pwnradar
+itself.
+.SH OPTIONS
+.TP
+.BR \-p ", " \-\-ports " \fIPORTS\fR"
+Scan only these ports, such as 80,443 or 1-1000.
+The default is all of them, or about 1,300 common ones if there are more than 16 machines.
+.TP
+.BR \-o ", " \-\-output " \fIFILE\fR"
+Also save the results.
+The name must end in .json, .md or .txt.
+.TP
+.B \-\-json
+Print JSON instead of the report.
+.TP
+.BR \-a ", " \-\-all
+Show every match, even the unlikely ones.
+.TP
+.B \-\-offline
+Do not search GitHub: talk to nothing but the target.
+Without this option, product names and CVE numbers are sent to GitHub, but never anything about the target.
+.TP
+.B \-\-gentle
+Go slowly, for fragile machines and bad connections.
+.TP
+.BR \-\-lhost " \fIIP\fR"
+Your own IP address, for reverse shells.
+Normally it is found for you.
+.TP
+.B \-\-update
+Download fresh Exploit-DB and Metasploit lists.
+This is not needed where both are installed.
+.TP
+.BR \-h ", " \-\-help
+Print help.
+.TP
+.BR \-V ", " \-\-version
+Print the version.
+.SH EXIT STATUS
+.TP
+.B 0
+Something was found.
+.TP
+.B 1
+Nothing was found.
+.TP
+.B 2
+The command was wrong, or the results could not be saved.
+.SH ENVIRONMENT
+.TP
+.B NO_COLOR
+If set, the output has no colours.
+.SH FILES
+.TP
+.I ~/.local/share/pwnradar/
+The lists that
+.B \-\-update
+downloads.
+.TP
+.I /usr/share/exploitdb/
+The Exploit-DB list, if it is installed.
+.TP
+.I /usr/share/metasploit-framework/
+The Metasploit list, if it is installed.
+.TP
+.I /usr/share/nmap/
+The service signatures of nmap, if it is installed.
+.SH EXAMPLES
+Scan one machine and save the results:
+.PP
+.RS
+.B pwnradar 10.10.10.3 \-o report.md
+.RE
+.PP
+Look up one product, or one CVE number, without scanning:
+.PP
+.RS
+.B pwnradar \(dqvsftpd 2.3.4\(dq
+.br
+.B pwnradar CVE\-2021\-41773
+.RE
+.PP
+Rank the results of an earlier nmap scan:
+.PP
+.RS
+.B pwnradar old\-scan.xml
+.RE
+.SH BUGS
+Report them at https://github.com/harelhz/pwnradar/issues
+.SH SEE ALSO
+.BR nmap (1)

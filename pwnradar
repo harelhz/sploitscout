@@ -1,14 +1,14 @@
 #!/bin/sh
-# Runs sploitscout straight from a clone. It is built on the first run, and again after a "git pull".
+# Runs pwnradar straight from a clone. It is built on the first run, and again after a "git pull".
 here=$(dirname "$(readlink -f "$0")")
-tool=$here/target/release/sploitscout
+tool=$here/target/release/pwnradar
 
 if [ ! -x "$tool" ] || [ -n "$(find "$here/src" "$here/Cargo.toml" "$here/Cargo.lock" -newer "$tool" | head -n 1)" ]; then
     if ! command -v cargo > /dev/null; then
-        echo "sploitscout needs Rust to build itself. Arch: sudo pacman -S rust. Others: https://rustup.rs" >&2
+        echo "pwnradar needs Rust to build itself. Arch: sudo pacman -S rust. Others: https://rustup.rs" >&2
         exit 1
     fi
-    echo "Building sploitscout. The first time takes a few minutes, later versions are quicker." >&2
+    echo "Building pwnradar. The first time takes a few minutes, later versions are quicker." >&2
     cargo build --release --locked --quiet --manifest-path "$here/Cargo.toml" --target-dir "$here/target" || exit 1
     touch "$tool"
 fi

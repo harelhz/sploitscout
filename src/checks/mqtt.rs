@@ -8,7 +8,7 @@ use crate::net::{Target, printable};
 use tokio::time::timeout;
 
 /// Protocol 3.1.1, a clean session, no name and no password. The last part is our client id.
-const CONNECT: &[u8] = b"\x10\x17\0\x04MQTT\x04\x02\0\x1e\0\x0bsploitscout";
+const CONNECT: &[u8] = b"\x10\x14\0\x04MQTT\x04\x02\0\x1e\0\x08pwnradar";
 /// Our question number 1, then two topics: the version of the broker, and "#" for everything else.
 const SUBSCRIBE: &[u8] = b"\x82\x1c\0\x01\0\x13$SYS/broker/version\0\0\x01#\0";
 const DISCONNECT: &[u8] = b"\xe0\0";

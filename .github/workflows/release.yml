@@ -36,15 +36,15 @@ jobs:
       - name: Check and pack
         run: |
           cd target/${{ matrix.arch }}-unknown-linux-musl/release
-          ./sploitscout --version
-          ./sploitscout "vsftpd 2.3.4" --offline
+          ./pwnradar --version
+          ./pwnradar "vsftpd 2.3.4" --offline
           # It has to run on any Linux, so it may not need any library.
-          ldd sploitscout 2>&1 | grep -E "statically linked|not a dynamic executable"
-          tar czf "$GITHUB_WORKSPACE/sploitscout-linux-${{ matrix.arch }}.tar.gz" sploitscout
+          ldd pwnradar 2>&1 | grep -E "statically linked|not a dynamic executable"
+          tar czf "$GITHUB_WORKSPACE/pwnradar-linux-${{ matrix.arch }}.tar.gz" pwnradar
       - uses: actions/upload-artifact@v7
         with:
           name: ${{ matrix.arch }}
-          path: sploitscout-linux-*.tar.gz
+          path: pwnradar-linux-*.tar.gz
 
   publish:
     if: github.ref_type == 'tag'
@@ -61,5 +61,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          sha256sum sploitscout-linux-*.tar.gz > sha256sums.txt
-          gh release create "$GITHUB_REF_NAME" --generate-notes sploitscout-linux-*.tar.gz sha256sums.txt
+          sha256sum pwnradar-linux-*.tar.gz > sha256sums.txt
+          gh release create "$GITHUB_REF_NAME" --generate-notes pwnradar-linux-*.tar.gz sha256sums.txt

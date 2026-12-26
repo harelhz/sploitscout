@@ -105,7 +105,7 @@ mod tests {
 
     #[test]
     fn only_a_real_database_replaces_the_old_one() {
-        let dir = std::env::temp_dir().join(format!("sploitscout-update-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("pwnradar-update-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let (d, file) = (&DOWNLOADS[0], dir.join(DOWNLOADS[0].file));
         std::fs::write(&file, "old").unwrap();
