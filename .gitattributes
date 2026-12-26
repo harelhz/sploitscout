@@ -1,0 +1,5 @@
+# docs/demo.sh draws this picture, so nobody has to read its changes.
+docs/demo.svg linguist-generated
+
+# This only helps to draw it. It is no part of the program, so GitHub should not count it.
+docs/make-demo.py linguist-documentation
