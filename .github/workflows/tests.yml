@@ -5,23 +5,37 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
   test:
     runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        python-version: ["3.11", "3.12", "3.13", "3.14"]
     steps:
       - uses: actions/checkout@v7
-      - uses: actions/setup-python@v7
-        with:
-          python-version: ${{ matrix.python-version }}
-      - name: Install
-        run: pip install rich pytest
-      - name: Byte-compile the script
-        run: python -m py_compile sploitscout
-      - name: Version-matching tests
-        run: pytest -q tests
+      - name: Install Rust
+        run: rustup toolchain install stable --profile minimal --component rustfmt,clippy && rustup default stable
+      - uses: Swatinem/rust-cache@v2
+      - name: Formatting
+        run: cargo fmt --check
+      - name: Lints
+        run: cargo clippy --locked --all-targets -- -D warnings
+      # With nmap's collection of service signatures, and without it.
+      - name: Tests without nmap
+        run: cargo test --locked
+      - name: Tests with nmap
+        run: sudo apt-get update -q && sudo apt-get install -qy nmap && cargo test --locked
       - name: Smoke-test the CLI
-        run: python sploitscout --help
+        run: cargo run --locked -- examples/sample_scan.xml --offline
+
+  # The oldest Rust that Cargo.toml promises.
+  oldest-rust:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Install the Rust version named in Cargo.toml
+        run: |
+          version=$(grep -Po '^rust-version = "\K[^"]+' Cargo.toml)
+          rustup toolchain install "$version" --profile minimal && rustup default "$version"
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo check --locked

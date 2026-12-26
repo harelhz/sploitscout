@@ -10,3 +10,6 @@ sploitscout_report_*
 .mypy_cache/
 .venv/
 venv/
+
+# Rust build output
+/target/

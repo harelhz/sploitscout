@@ -1,0 +1,125 @@
+# sploitscout's own service rules, used when nmap is not installed and to fill its gaps.
+# One rule per line: match <service> m|pattern|flags p/product/ v/version/ i/info/ h/host/ o/os/ d/device/
+Probe TCP NULL q||
+match ssh m|^SSH-[\d.]+-OpenSSH[_-]([\w.]+)[ -]?([^\r\n]*)\r?\n| p/OpenSSH/ v/$1 $2/
+match ssh m|^SSH-[\d.]+-dropbear[_-]([\w.]+)|i p/Dropbear sshd/ v/$1/ o/Linux/
+match ssh m|^SSH-[\d.]+-libssh[_-]([\w.]+)|i p/libssh/ v/$1/
+match ssh m|^SSH-[\d.]+-Erlang/([\d.]+)| p/Erlang ssh/ v/$1/
+match ssh m|^SSH-[\d.]+-Erlang| p/Erlang ssh/
+match ssh m|^SSH-[\d.]+-(\w*[A-Za-z][\w-]*(?:\.\d+)*)\r?\n| p/$1/
+softmatch ssh m|^SSH-[\d.]+-|
+match ftp m|^220 \(vsFTPd ([\w.]+)\)| p/vsftpd/ v/$1/ o/Unix/
+match ftp m|^220[ -].*ProFTPD (\d[\w.]*)|s p/ProFTPD/ v/$1/ o/Unix/
+match ftp m|^220[ -].*ProFTPD|s p/ProFTPD/ o/Unix/
+match ftp m|^220[ -].*Pure-FTPd|s p/Pure-FTPd/ o/Unix/
+match ftp m|^220[ -].*FileZilla Server(?: version)? ?v?(\d[\w.]*)?|si p/FileZilla ftpd/ v/$1/ o/Windows/
+match ftp m|^220[ -].*Microsoft FTP Service|s p/Microsoft ftpd/ o/Windows/
+match ftp m|^220[ -].*Serv-U FTP Server v([\w.]+)|s p/Serv-U ftpd/ v/$1/ o/Windows/
+match ftp m|^220[ -].*wu-([\d.]+)|s p/WU-FTPD/ v/$1/ o/Unix/
+match ftp m|^220 pyftpdlib ([\d.]+)| p/pyftpdlib/ v/$1/
+match ftp m|^220[ -]FreeFloat Ftp Server \(Version ([\d.]+)\)| p/FreeFloat ftpd/ v/$1/ o/Windows/
+match ftp m|^220[ -]KnFTP| p/KnFTP Server/ o/Windows/
+match ftp m|^220[ -].*PCMan's FTP Server ([\d.]+)|s p/PCMan's FTP Server/ v/$1/ o/Windows/
+softmatch ftp m|^220[ -].*FTP|si
+match smtp m|^220[ -](\S+) ESMTP Postfix| p/Postfix smtpd/ h/$1/ o/Unix/
+match smtp m|^220[ -](\S+) ESMTP Exim(?: (\d[\w.]*))?| p/Exim smtpd/ v/$2/ h/$1/ o/Unix/
+match smtp m|^220[ -](\S+) ESMTP Sendmail(?: (\d[\w.+-]*))?| p/Sendmail/ v/$2/ h/$1/ o/Unix/
+match smtp m|^220[ -](\S+) ESMTP OpenSMTPD| p/OpenSMTPD/ h/$1/ o/Unix/
+match smtp m|^220[ -](\S+) Microsoft ESMTP MAIL Service,? ?(?:Version: ([\w.]+))?| p/Microsoft ESMTP/ v/$2/ h/$1/ o/Windows/
+match smtp m|^220[ -](\S+) SMTP Server SLmail ([\w.]+)| p/SLmail smtpd/ v/$2/ h/$1/ o/Windows/
+match smtp m|^220[ -].*JAMES SMTP Server ([\w.]+)|s p/JAMES smtpd/ v/$1/
+match smtp m|^220[ -].*hMailServer|si p/hMailServer smtpd/ o/Windows/
+softmatch smtp m%^220[ -].*(?:SMTP|mail)%si
+match pop3 m|^\+OK.*Dovecot|s p/Dovecot pop3d/
+match pop3 m|^\+OK POP3 server SLmail|s p/SLmail pop3d/ o/Windows/
+match pop3 m|^\+OK.*JAMES POP3 Server ([\w.]+)|s p/JAMES pop3d/ v/$1/
+softmatch pop3 m|^\+OK |
+match imap m|^\* OK.*Dovecot|s p/Dovecot imapd/
+match imap m|^\* OK.*Courier-IMAP|s p/Courier Imapd/
+match imap m|^\* OK.*Cyrus IMAP4?(?: v?(\d[\w.-]*))?|s p/Cyrus imapd/ v/$1/
+softmatch imap m|^\* OK |
+match mysql m|^.\0\0\0\x0a(?:5\.5\.5-)?([\w.-]*MariaDB[\w.~+:-]*)\0|s p/MariaDB/ v/$1/
+match mysql m|^.\0\0\0\x0a([\w.+~-]+)\0|s p/MySQL/ v/$1/
+match mysql m%^.\0\0\0\xff..(?:#\w{5})?(?:Host .* is (?:not allowed|blocked)|Too many connections)%s p/MySQL/ i/unauthorized/
+match vnc m|^RFB (\d\d\d)\.(\d\d\d)\n| i/protocol $1.$2/
+match rsync m|^@RSYNCD: ([\d.]+)| i/protocol version $1/
+match irc m%^:\S+ NOTICE (?:AUTH|\*) :%
+match telnet m|^\xff[\xfb-\xfe]|
+match bindshell m%^(?:root|www-data|nobody)@[\w.-]+:[^\r\n]{0,80}[#$] ?$% p/Shell/ i/no login/
+match bindshell m%^(?:sh|bash)(?:-[\d.]+)?[#$] ?$% p/Shell/ i/no login/
+match bindshell m|^Microsoft Windows \[Version ([\d.]+)\].*[A-Z]:\\.*>|s p/Windows command prompt/ i/no login/ o/Windows/
+match qemu-monitor m|^(?:\xff..)*QEMU ([\w.]+) monitor - type 'help'|s p/QEMU monitor/ v/$1/
+match qemu-monitor m|^\{"QMP": \{"version": \{"qemu": \{"micro": (\d+), "minor": (\d+), "major": (\d+)|s p/QEMU monitor for programs (QMP)/ v/$3.$2.$1/
+match drb m|^\0\0\0\x03\x04\x08F\0\0..\x04\x08o:|s p/Ruby DRb RMI/
+match zabbix-agent m|^ZBXD\x01|s p/Zabbix agent/
+match amqp m|^AMQP\0|s
+match nntp m%^20[01] .*(?:NNTP|InterNetNews)%si
+match adb m|^CNXN|s p/Android Debug Bridge/
+match apachemq m|^\0\0..\x01ActiveMQ\0.*\x0fProviderVersion\t\0.(\d[\w.-]*)|s p/ActiveMQ OpenWire transport/ v/$1/
+match jdwp m|^JDWP-Handshake|
+match node-debug m|^Type: connect\r\nV8-Version: .*\nEmbedding-Host: node v([\w.-]+)|s p/Node.js V8 debugger/ v/$1/
+
+Probe TCP GetRequest q|GET / HTTP/1.0\r\n\r\n|
+softmatch http m|^HTTP/1\.[01] \d\d\d|
+match redis m%^-ERR (?:wrong number of arguments for 'get' command|unknown command)%i p/Redis/
+match redis m%^-(?:NOAUTH|DENIED Redis)% p/Redis/
+match memcached m|^ERROR\r\n(?:ERROR\r\n)*$| p/Memcached/
+match postgresql m|^E\0\0\0.S[A-Z]+\0|s p/PostgreSQL DB/
+match elasticsearch m|^This is not a HTTP port$| p/Elasticsearch binary API/
+match ssh m|^Invalid SSH identification string|
+match echo m|^GET / HTTP/1\.0\r\n\r\n$|
+
+# "Which version of the portmapper are you?" Every RPC program answers, even if only "not me".
+Probe TCP AskRPC q|\x80\0\0\x28splo\0\0\0\0\0\0\0\x02\0\x01\x86\xa0\0\0\0\x02\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0\0|
+rarity 8
+ports 111,635,2049,20048,32768-32790
+match rpcbind m|^\x80\0\0.splo\0\0\0\x01|s
+
+Probe TCP AskRMI q|JRMI\0\x02K|
+rarity 8
+ports 1090,1098,1099,1199,4444,8686,8999,9010,9999,11099
+match java-rmi m|^N\0.|s p/Java RMI/
+
+Probe TCP AskJDWP q|JDWP-Handshake|
+rarity 8
+ports 5005,8000,8001,8453,8787,8788,9001,18000
+match jdwp m|^JDWP-Handshake|
+
+# What can you do, debugger? The answer lists everything it understands.
+Probe TCP AskGDB q|+$qSupported#37|
+match gdbserver m|^\+?\$PacketSize=[0-9a-f]+;QPassSignals\+| p/GNU gdbserver/
+# Others cannot start programs. They control a virtual machine (QEMU) or a chip.
+softmatch gdb m|^\+?\$PacketSize=[0-9a-f]+;|
+
+# Some web servers, such as the one inside Chrome, hang up on anything older.
+Probe TCP AskWeb q|GET / HTTP/1.1\r\nHost: localhost\r\nConnection: close\r\n\r\n|
+rarity 1
+softmatch http m|^HTTP/1\.[01] \d\d\d|
+
+# The first packet of a VPN connection, with its length in front because this is TCP.
+Probe TCP AskOpenVPN q|\0\x0e\x38\x01\x02\x03\x04\x05\x06\x07\x08\0\0\0\0\0|
+rarity 5
+ports 443,1194,1195
+match openvpn m|^\0[\x0e\x1a]\x40.{8}[\0\x01]|s p/OpenVPN/
+
+# A compile server is asked to compile an empty file, which is what it is for.
+Probe TCP AskDistCC q|DIST00000001ARGC00000005ARGV00000002ccARGV00000002-cARGV00000003x.cARGV00000002-oARGV00000003x.oDOTI00000000|
+rarity 8
+ports 3632
+match distccd m|^DONE00000001STAT.*\(GNU\) ([\w.]+)|s p/distccd/ v/v1/ i/GCC $1/
+match distccd m|^DONE00000001STAT| p/distccd/ v/v1/
+
+# "Hello, may I talk to the endpoint mapper?" Every Windows RPC port answers yes or no.
+Probe TCP MSRPC q|\x05\0\x0b\x03\x10\0\0\0\x48\0\0\0\x01\0\0\0\xb8\x10\xb8\x10\0\0\0\0\x01\0\0\0\0\0\x01\0\xc4\xfe\xfc\x99\x60\x52\x1b\x10\xbb\xcb\0\xaa\0\x21\x34\x7a\0\0\0\0\x04\x5d\x88\x8a\xeb\x1c\xc9\x11\x9f\xe8\x08\0\x2b\x10\x48\x60\x02\0\0\0|
+match msrpc m|^\x05\0[\x0c\r]\x03\x10\0\0\0.\0\0\0\x01\0\0\0|s p/Microsoft Windows RPC/ o/Windows/
+
+# Only a command line works this out. A shell without a prompt says nothing by itself.
+Probe TCP AskShell q|echo sploit$((4200+17))\n|
+rarity 2
+match bindshell m|sploit4217|
+
+# "May I read the archive called /?" It says no, but it says it the way Git does.
+Probe TCP AskGit q|0025git-upload-pack /\0host=localhost\0|
+rarity 9
+ports 9418
+match git m%^[\da-f]{4}(?:ERR |[\da-f]{40} )% p/Git daemon/
